@@ -444,6 +444,11 @@ function prevWindow(){
   if(!STATE.from||!STATE.to) return null;
   const span=Math.round((new Date(STATE.to+'T00:00:00')-new Date(STATE.from+'T00:00:00'))/86400000)+1;
   if(!(span>=1)) return null;
+  /* "This month" / "Last month": compara com o mês calendário anterior */
+  if(STATE.preset==='mes'||STATE.preset==='mespass'){
+    const [y,m]=STATE.from.split('-').map(Number), f=new Date(y,m-2,1), l=new Date(y,m-1,0);
+    return {from:dstr(f), to:dstr(l), span:l.getDate()};
+  }
   return {from:addDays(STATE.from,-span), to:addDays(STATE.from,-1), span};
 }
 /* métricas em que MENOR é melhor (custo); nas demais, maior é melhor */
@@ -535,7 +540,7 @@ function renderFunnel(id, steps, dd){
   const order=['impr','cl','pv','vi','atc','ck','vendas'];
   const stepsHtml=order.map((k,i)=>{
     const s=st[k], cost=sec(s,0), rate=sec(s,1);
-    const conn=i?`<div class="fs-conn"><span class="fs-arrow">›</span><span class="fs-rate-l">${rate[0]}</span><span class="fs-rate">${rate[1]}</span></div>`:'';
+    const conn=i?`<div class="fs-conn"><span class="fs-arrow">›</span><span class="fs-rate-l">${rate[0]}</span><span class="fs-rate">${rate[1]}</span>${rate[3]?`<span class="m-delta">${rate[3]}</span>`:''}</div>`:'';
     return conn+`<div class="fs${k==='vendas'?' tint t-blue':''}"><div class="fs-label">${s[0]}</div><div class="fs-val">${s[1]}</div>${s[5]?`<div class="m-delta">${s[5]}</div>`:''}${sp(k)}
       <div class="fs-cost"><span class="s-label">${cost[0]}</span>${pill(cost)}</div></div>`;
   }).join('');
@@ -543,17 +548,17 @@ function renderFunnel(id, steps, dd){
 }
 /* noGA: com campanha/conjunto/anúncio selecionado as etapas do GA4 não existem naquele nível */
 function funnelSteps(t, tp, noGA){
-  const d=derive(t), P=(k)=>tp?tp[k]:null, Pd=tp?derive(tp):null, dl=(cur,prev,key)=>deltaBadge(cur,prev,key);
+  const d=derive(t), P=(k)=>tp?tp[k]:null, Pd=tp?derive(tp):null, dl=(cur,prev,key)=>deltaBadge(cur,prev,key), RD=(c,p,k)=>noGA&&k!=='ctr'?'':deltaBadge(c,p,k);
   const G=(v,fn)=>noGA?'—':fn(v), S=(v,fn)=>noGA?'—':fn(v);
   return [
     ['Total spend', brl(d.gasto), [], 'gasto', '--heat-gasto', dl(d.gasto, Pd?Pd.gasto:null, 'gasto')],
     ['Impressions', intf(t.im), [['CPM',brl(d.cpm)]], 'impr', '--c6', dl(t.im, P('im'), 'im')],
-    ['Clicks', intf(t.cl), [['CPC',brl(d.cpc)],['CTR',pct(d.ctr)]], 'cl', '--c1', dl(t.cl, P('cl'), 'cl')],
-    ['Page Views', G(t.pv,intf), [['CPV',S(d.cpv,brl)],['CR',S(d.cr,pct)]], 'pv', '--c4', noGA?'':dl(t.pv, P('pv'), 'pv')],
-    ['Product View', G(t.vi,intf), [['CPPV',S(d.cppv,brl)],['PVR',S(d.pvr,pct)]], 'vi', '--c8', noGA?'':dl(t.vi, P('vi'), 'vi')],
-    ['AddToCart', G(t.atc,intf), [['CPAC',S(d.cpac,brl)],['ACR',S(d.acr,pct)]], 'atc', '--c3', noGA?'':dl(t.atc, P('atc'), 'atc')],
-    ['Checkouts', G(t.ck,intf), [['CPIC',S(d.cpic,brl)],['VisCHK',S(d.vischk,pct)]], 'ck', '--c5', noGA?'':dl(t.ck, P('ck'), 'ck')],
-    ['Purchases', intf(t.vendas), [['CAC',brl(d.cac),'cac'],['ConvCHK',S(d.convchk,pct)]], 'vendas', '--c7', dl(t.vendas, P('vendas'), 'vendas')],
+    ['Clicks', intf(t.cl), [['CPC',brl(d.cpc)],['CTR',pct(d.ctr),'',RD(d.ctr, Pd?Pd.ctr:null, 'ctr')]], 'cl', '--c1', dl(t.cl, P('cl'), 'cl')],
+    ['Page Views', G(t.pv,intf), [['CPV',S(d.cpv,brl)],['CR',S(d.cr,pct),'',RD(d.cr, Pd?Pd.cr:null, 'cr')]], 'pv', '--c4', noGA?'':dl(t.pv, P('pv'), 'pv')],
+    ['Product View', G(t.vi,intf), [['CPPV',S(d.cppv,brl)],['PVR',S(d.pvr,pct),'',RD(d.pvr, Pd?Pd.pvr:null, 'pvr')]], 'vi', '--c8', noGA?'':dl(t.vi, P('vi'), 'vi')],
+    ['AddToCart', G(t.atc,intf), [['CPAC',S(d.cpac,brl)],['ACR',S(d.acr,pct),'',RD(d.acr, Pd?Pd.acr:null, 'acr')]], 'atc', '--c3', noGA?'':dl(t.atc, P('atc'), 'atc')],
+    ['Checkouts', G(t.ck,intf), [['CPIC',S(d.cpic,brl)],['VisCHK',S(d.vischk,pct),'',RD(d.vischk, Pd?Pd.vischk:null, 'vischk')]], 'ck', '--c5', noGA?'':dl(t.ck, P('ck'), 'ck')],
+    ['Purchases', intf(t.vendas), [['CAC',brl(d.cac),'cac'],['ConvCHK',S(d.convchk,pct),'',RD(d.convchk, Pd?Pd.convchk:null, 'convchk')]], 'vendas', '--c7', dl(t.vendas, P('vendas'), 'vendas')],
     ['Revenue', brl(REV(t.fat)), [['ROAS',roasf(d.roas),'roas'],['Average ticket',brl(d.ticket)]], 'fat', '--heat-fat', dl(t.fat, P('fat'), 'fat')],
   ];
 }
