@@ -821,6 +821,15 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
     else:                                   # sem aba Compras: compras = evento purchase do GA4
         sales, buyers, perfil = load_ga4_sales(ga_rows), [], []
         sales_source = "ga4"
+    # Vendas do Google Ads = coluna Conversions (+ Total conv. value) das DUAS abas do Google (geral e Shopping/PMax),
+    # em vez da atribuição por UTM da aba Compras: troca as linhas do canal google pelas linhas de mídia com conversões.
+    g_sales = [{"d": m["d"], "ch": "google", "src": "google", "camp": m["camp"], "adset": m["adset"], "ad": m["ad"],
+                "prod": "—", "main": m.get("pu", 0), "val": round(m.get("pr", 0) or 0, 2), "n": m.get("pu", 0),
+                **({"kw": m["kw"]} if m.get("kw") else {})}
+               for m in media if m["ch"] == "google" and (m.get("pu") or m.get("pr"))]
+    if g_sales:
+        sales = [s for s in sales if s["ch"] != "google"] + g_sales
+        sales.sort(key=lambda r: (r["d"] or "", r["ch"]))
     has_revenue = any(s["val"] for s in sales) or any(m.get("pr") for m in media)
 
     geo = []
