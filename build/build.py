@@ -676,9 +676,8 @@ def load_sales(rows, media):
             if hit and hit[0]:
                 ch, camp = hit[0], hit[1]          # campanha real da plataforma manda no canal
                 sg = "google" if ch == "gshop" else ch
-            elif (ch == "outros" and re.search(r"google[\s_\-]*ads|adwords", norm(src))
-                  and gadset_map.get(("", norm(_clean_utm(med))))):
-                # utm_source "Google-Ads" + utm_medium = Ad Group real do Google: é Google Ads pago
+            elif ch == "outros" and re.search(r"google[\s_\-]*ads|adwords", norm(src)):
+                # utm_source "Google-Ads" (ex.: ValueTrack sem campanha/medium resolvidos): é Google Ads pago
                 ch = sg = "google"
             elif utm_ad and len(adname_map.get(norm(utm_ad), ())) == 1:
                 # sem campanha reconhecível, mas utm_content = Ad Name único do Meta: herda campanha/conjunto
@@ -821,14 +820,29 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
     else:                                   # sem aba Compras: compras = evento purchase do GA4
         sales, buyers, perfil = load_ga4_sales(ga_rows), [], []
         sales_source = "ga4"
-    # Vendas do Google Ads = coluna Conversions (+ Total conv. value) das DUAS abas do Google (geral e Shopping/PMax),
-    # em vez da atribuição por UTM da aba Compras: troca as linhas do canal google pelas linhas de mídia com conversões.
+    # Vendas do Google Ads: QUANTIDADE = coluna Conversions das DUAS abas do Google (geral e Shopping/PMax);
+    # RECEITA = aba Compras (cruzada por UTM / source Google-Ads), distribuída por dia nas linhas com conversões
+    # (proporcional às conversões). Dia com compra Google mas sem conversão no Google Ads: a linha da Compras fica como está.
+    g_rows = [m for m in media if m["ch"] == "google" and m.get("pu")]
+    g_rev = {}
+    for s_ in sales:
+        if s_["ch"] == "google":
+            g_rev.setdefault(s_["d"], []).append(s_)
+    for d, lst in g_rev.items():
+        rows_d = [m for m in g_rows if m["d"] == d]
+        tot_pu = sum(m["pu"] for m in rows_d)
+        if not tot_pu:
+            continue
+        v = sum(x["val"] for x in lst)
+        for m in rows_d:
+            m["pr"] = round(v * m["pu"] / tot_pu, 2)
+        sales = [x for x in sales if not (x["ch"] == "google" and x["d"] == d)]
     g_sales = [{"d": m["d"], "ch": "google", "src": "google", "camp": m["camp"], "adset": m["adset"], "ad": m["ad"],
                 "prod": "—", "main": m.get("pu", 0), "val": round(m.get("pr", 0) or 0, 2), "n": m.get("pu", 0),
                 **({"kw": m["kw"]} if m.get("kw") else {})}
                for m in media if m["ch"] == "google" and (m.get("pu") or m.get("pr"))]
     if g_sales:
-        sales = [s for s in sales if s["ch"] != "google"] + g_sales
+        sales = sales + g_sales
         sales.sort(key=lambda r: (r["d"] or "", r["ch"]))
     has_revenue = any(s["val"] for s in sales) or any(m.get("pr") for m in media)
 

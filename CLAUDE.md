@@ -28,7 +28,7 @@ Objetivo: o usuário ver a alteração publicada no navegador o quanto antes. Nu
 
 | Compras (aba "Compras") | 1836439885 | **Compras** = Order IDs distintos · **Faturamento** = soma do `Price` (€) · país/produto/UTM. Alimenta Visão Geral, Faturamento, ROAS, Ticket e "Compras por produto" |
 
-**Vendas do Google Ads (Visão Geral incluída) = coluna Conversions das DUAS abas do Google** (as linhas `google` da aba Compras são substituídas por elas em `build.py`; valor só se houver `Total conv. value`).
+**Vendas do Google Ads (Visão Geral incluída) = coluna Conversions das DUAS abas do Google** (as linhas `google` da aba Compras são substituídas por elas em `build.py`; receita vem da aba Compras por UTM — source Google-Ads — distribuída por dia nas linhas com conversões).
 Compras por campanha/grupo/palavra-chave nas páginas de canal = coluna Conversions do Google Ads (a atribuição de
 vendas por UTM só casa quando a compra traz `utm_campaign` igual à campanha). Se `GID_SALES` ficar vazio, a Visão Geral
 cai para o evento `purchase` do GA4 (sem valor => Faturamento/ROAS "-").
