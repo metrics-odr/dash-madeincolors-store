@@ -514,3 +514,15 @@
   @media(max-width:1200px){.geo-grid{grid-template-columns:1fr}}
   .geo-rank .bar i{background:var(--chart-vendas)}
   .chan-prod{grid-template-columns:1fr}   /* tabela de canais com funil completo ocupa a largura toda */
+
+  /* cabeçalho centralizado na horizontal e no meio da altura (tabelas diárias e de campanha/grupo/anúncio/palavra-chave) */
+  #gDaily thead th, #tDaily thead th, #tCamp thead th, #tAdset thead th, #tAd thead th, #tKw thead th{text-align:center; vertical-align:middle; white-space:normal; line-height:1.15; height:38px}
+  #gDaily td, #tDaily td, #tCamp td, #tAdset td, #tAd td, #tKw td{vertical-align:middle}
+  /* colunas congeladas até o Gasto */
+  table.dt .frz{position:sticky; z-index:1; background-color:var(--surface)}
+  table.dt thead th.frz{z-index:4; background-color:var(--thead)}
+  table.dt tfoot td.frz{z-index:4; background-color:var(--tfoot)}
+  table.dt tbody tr:hover td.frz{background-color:var(--accent-blue-light)}
+  table.dt tbody tr.sel td.frz{background-color:var(--selected)}
+  table.dt .frz-last{box-shadow:2px 0 0 var(--border)}
+  #gDaily thead th, #tDaily thead th, #tCamp thead th, #tAdset thead th, #tAd thead th, #tKw thead th{font-size:8px; letter-spacing:0; padding-left:1px; padding-right:1px; overflow:visible; overflow-wrap:normal}
