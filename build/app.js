@@ -411,7 +411,7 @@ const OPT_COLS=[
 const CAMP_HCOLS=(()=>{ const by={}; HCOLS_BASE().forEach(c=>by[c.key]=c); METRIC_COLS.forEach(c=>{ if(!by[c.key]) by[c.key]=c; });
   return ['dim','gasto','impr','cpm','cliques','cpc','ctr','cr','pv','pvr','vi','acr','atc','vischk','ck','convchk','vendas','cac','fat','ticket','roas'].map(k=>by[k]); })();
 function HCOLS_BASE(){ return [{key:'dim',label:'',type:'dim',big:true}].concat(OPT_COLS); }
-const DAILY_COLS=[{key:'date',label:'Date',type:'date'},{key:'wd',label:'Day',type:'dim',w:64}].concat(METRIC_COLS);
+const DAILY_COLS=[{key:'date',label:'Date',type:'date',w:104},{key:'wd',label:'Day',type:'dim',w:56}].concat(METRIC_COLS);
 /* Meta Ads: ordem de análise do funil (Checkouts/CPIC depois do ConvCHK, Ticket no fim) */
 const META_DAILY_COLS=(()=>{ const by={}; METRIC_COLS.forEach(c=>by[c.key]=c);
   by.ck={key:'ck',label:'Checkouts',type:'int'}; by.cpic={key:'cpic',label:'CPIC',type:'brl'};
@@ -669,7 +669,7 @@ function renderGeral(){
     totalPrev:PV?(()=>{ const tpv=totals(PV.fS,PV.fM,PV.fG); return chanCells(tpv,derive(tpv)); })():null});
 
   const dl=dd.slice().reverse();
-  renderTable({id:'gDaily', cols:DAILY_COLS,
+  renderTable({id:'gDaily', fit:true, cols:DAILY_COLS,
     rows:dl.map(x=>{const dv=derive(x); return {k:x.d, cells:dailyCells(x,dv)};}),
     total:dailyCells(t,d,true),
     selectable:true, selSet:STATE.selDays,
@@ -731,7 +731,7 @@ function renderChannel(){
   const pt=document.getElementById('mProdTitle'); if(pt){ pt.textContent=isMedia?'Revenue by ad':'Purchases by product'; pt.hidden=isMedia&&!realAds.length; }
 
   const dl=dd.slice().reverse();
-  renderTable({id:'tDaily', cols:ch==='meta'?META_DAILY_COLS:DAILY_COLS,
+  renderTable({id:'tDaily', fit:true, cols:ch==='meta'?META_DAILY_COLS:DAILY_COLS,
     rows:dl.map(x=>{const dv=derive(x); return {k:x.d, cells:dailyCells(x,dv)};}),
     total:dailyCells(t,d,true),
     selectable:true, selSet:STATE.selDays,
