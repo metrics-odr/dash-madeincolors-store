@@ -220,7 +220,27 @@ function renderTable(cfg){
   const ext={};
   cfg.cols.forEach(c=>{ if(c.heat){ const vs=rows.map(r=>r.cells[c.key]).filter(v=>v!=null&&isFinite(v)); ext[c.key]=[Math.min(...vs),Math.max(...vs)]; }});
   const fmt=(t,v)=> t==='brl'?brl(v):t==='pct'?pct(v):t==='int'?intf(v):t==='num'?numf(v):t==='roas'?roasf(v):t==='date'?brdate(v):dimf(v);
-  const widths=cfg.cols.map(c=>cfg.fit?(c.w||(c.type==='dim'?(c.big?(cfg.freeze?380:300):130):88)):colWidth(cfg,c)); const totalW=widths.reduce((a,b)=>a+b,0);
+  let widths=cfg.cols.map(c=>cfg.fit?(c.w||(c.type==='dim'?(c.big?300:130):88)):colWidth(cfg,c));
+  if(cfg.freeze){
+    /* coluna de nome (campanha/grupo/anúncio/palavra-chave) NUNCA quebra: largura mínima = maior nome; demais colunas dividem o resto */
+    const ctx=(renderTable._cv=renderTable._cv||document.createElement('canvas')).getContext('2d');
+    ctx.font='500 11.5px '+getComputedStyle(document.body).fontFamily;
+    const saved=STATE.colw[cfg.id]||{}; const wrapW=(table.parentElement&&table.parentElement.clientWidth)||1200;
+    const fixed=cfg.cols.map((c,i)=>{
+      if(saved[c.key]) return saved[c.key];
+      if(c.type==='dim'&&c.big){
+        let m=ctx.measureText(String(c.label||'')).width;
+        rows.forEach(r=>{ m=Math.max(m,ctx.measureText(String(dimf(r.cells[c.key])||'')).width); });
+        if(cfg.total) m=Math.max(m,ctx.measureText(String(cfg.total[c.key]==null?'Grand total':dimf(cfg.total[c.key]))).width);
+        return Math.ceil(m)+(cfg.statusMap?34:22);
+      }
+      return c.w||(c.type==='date'?96:c.type==='dim'?64:0);
+    });
+    const fixedSum=fixed.reduce((a,b)=>a+b,0), flex=fixed.filter(v=>!v).length;
+    const each=flex?Math.max(54,Math.floor((wrapW-2-fixedSum)/flex)):0;
+    widths=fixed.map(v=>v||each);
+  }
+  const totalW=widths.reduce((a,b)=>a+b,0);
   /* fit: colunas proporcionais (%), tabela sempre na largura do card — sem scroll lateral */
   const colgroup='<colgroup>'+cfg.cols.map((c,i)=>`<col style="width:${cfg.fit?(widths[i]/totalW*100).toFixed(3)+'%':widths[i]+'px'}">`).join('')+'</colgroup>';
   let thead='<thead><tr>'+cfg.cols.map((c,i)=>{
@@ -246,9 +266,8 @@ function renderTable(cfg){
     return `<td class="${c.type==='dim'?'dim':''}">${dl?`<span class="mv">${txt}${dl}</span>`:txt}</td>`;
   }).join('')+'</tr></tfoot>'; }
   table.style.width=cfg.fit?'100%':totalW+'px';
-  table.classList.toggle('fit',!!cfg.fit);
+  table.classList.toggle('fit',!!(cfg.fit||cfg.freeze));
   table.innerHTML=colgroup+thead+tbody+tfoot;
-  table.style.minWidth=cfg.freeze?'1180px':'';
   if(cfg.freeze){ const fi=cfg.cols.findIndex(c=>c.key===cfg.freeze); if(fi>=0){ applyFreeze(table,fi); requestAnimationFrame(()=>applyFreeze(table,fi)); table._frz=fi; } }
   const cols=table.querySelector('colgroup').children;
   table.querySelectorAll('thead th').forEach(th=>{
@@ -685,7 +704,7 @@ function renderGeral(){
     totalPrev:PV?(()=>{ const tpv=totals(PV.fS,PV.fM,PV.fG); return chanCells(tpv,derive(tpv)); })():null});
 
   const dl=dd.slice().reverse();
-  renderTable({id:'gDaily', fit:true, freeze:'gasto', cols:DAILY_COLS,
+  renderTable({id:'gDaily', freeze:'gasto', cols:DAILY_COLS,
     rows:dl.map(x=>{const dv=derive(x); return {k:x.d, cells:dailyCells(x,dv)};}),
     total:dailyCells(t,d,true),
     selectable:true, selSet:STATE.selDays,
@@ -747,7 +766,7 @@ function renderChannel(){
   const pt=document.getElementById('mProdTitle'); if(pt){ pt.textContent=isMedia?'Revenue by ad':'Purchases by product'; pt.hidden=isMedia&&!realAds.length; }
 
   const dl=dd.slice().reverse();
-  renderTable({id:'tDaily', fit:true, freeze:'gasto', cols:ch==='meta'?META_DAILY_COLS:DAILY_COLS,
+  renderTable({id:'tDaily', freeze:'gasto', cols:ch==='meta'?META_DAILY_COLS:DAILY_COLS,
     rows:dl.map(x=>{const dv=derive(x); return {k:x.d, cells:dailyCells(x,dv)};}),
     total:dailyCells(t,d,true),
     selectable:true, selSet:STATE.selDays,
@@ -763,11 +782,11 @@ function renderChannel(){
   const Sc=scopeData(ch,'C'), gcOk=r=>dateActive(r.d)&&(ch==='google'||ch==='gshop'?(r.ch==='google'):r.ch===ch), fGC=(ch==='meta'?[]:GAC.filter(gcOk)), Sa=scopeData(ch,'A'), Sd=scopeData(ch,'D');
   const adset=ch==='meta'?'Ad group':'Ad group';
   document.getElementById('adsetTitle').textContent=adset+(ch==='meta'?' (Ad Sets)':'');
-  renderTable({id:'tCamp', fit:true, freeze:'gasto', cols:(ch==='meta'?HCOLS:CAMP_HCOLS).map((c,i)=>i===0?{...c,label:'Campaign'}:c), rows:hierRows(buildAgg(Sc.fS,Sc.fM,'camp',fGC),'tCamp'), total:totRowOf(totals(Sc.fS,Sc.fM,fGC.filter(r=>Sc.fM.some(m=>m.camp===r.camp)))),
+  renderTable({id:'tCamp', freeze:'gasto', cols:(ch==='meta'?HCOLS:CAMP_HCOLS).map((c,i)=>i===0?{...c,label:'Campaign'}:c), rows:hierRows(buildAgg(Sc.fS,Sc.fM,'camp',fGC),'tCamp'), total:totRowOf(totals(Sc.fS,Sc.fM,fGC.filter(r=>Sc.fM.some(m=>m.camp===r.camp)))),
     statusMap:latestStatusByDim(mediaAllDates(ch,'C'),'camp','cs'), selectable:true, selSet:STATE.mSelC, onSelect:(k,e)=>selDim('C',k,e&&(e.ctrlKey||e.metaKey))});
-  renderTable({id:'tAdset', fit:true, freeze:'gasto', cols:HCOLS.map((c,i)=>i===0?{...c,label:adset,big:true}:c), rows:hierRows(buildAgg(Sa.fS,Sa.fM,'adset'),'tAdset'), total:totRowOf(totals(Sa.fS,Sa.fM)),
+  renderTable({id:'tAdset', freeze:'gasto', cols:HCOLS.map((c,i)=>i===0?{...c,label:adset,big:true}:c), rows:hierRows(buildAgg(Sa.fS,Sa.fM,'adset'),'tAdset'), total:totRowOf(totals(Sa.fS,Sa.fM)),
     statusMap:latestStatusByDim(mediaAllDates(ch,'A'),'adset','as'), selectable:true, selSet:STATE.mSelA, onSelect:(k,e)=>selDim('A',k,e&&(e.ctrlKey||e.metaKey))});
-  renderTable({id:'tAd', fit:true, freeze:'gasto', cols:(ch==='meta'?AD_HCOLS:HCOLS).map((c,i)=>i===0?{...c,label:'Ad'}:c), rows:hierRows(buildAgg(Sd.fS,Sd.fM,'ad'),'tAd'), total:totRowOf(totals(Sd.fS,Sd.fM)),
+  renderTable({id:'tAd', freeze:'gasto', cols:(ch==='meta'?AD_HCOLS:HCOLS).map((c,i)=>i===0?{...c,label:'Ad'}:c), rows:hierRows(buildAgg(Sd.fS,Sd.fM,'ad'),'tAd'), total:totRowOf(totals(Sd.fS,Sd.fM)),
     statusMap:latestStatusByDim(mediaAllDates(ch,'D'),'ad','ds'), selectable:true, selSet:STATE.mSelAd, onSelect:(k,e)=>selDim('D',k,e&&(e.ctrlKey||e.metaKey))});
 
   cacDimChart('chCamp', Sc.fM, Sc.fS, 'camp', STATE.mSelC);
@@ -788,7 +807,7 @@ function renderChannel(){
     let kRows=Object.entries(kAgg).map(([k,a])=>({k, cells:Object.assign({dim:k}, metricCells(a,derive(a)))}))
       .sort((a,b)=>(b.cells.gasto-a.cells.gasto)||(b.cells.vendas-a.cells.vendas));
     const q=norm(STATE.search.tKw); if(q) kRows=kRows.filter(r=>norm(r.cells.dim).includes(q));
-    renderTable({id:'tKw', fit:true, freeze:'gasto', cols:CAMP_HCOLS.map((c,i)=>i===0?{...c,label:'Keyword',big:true}:c), rows:kRows, total:totRowOf(totals(kS,kM,kG.filter(r=>kAgg[r.kw]))),
+    renderTable({id:'tKw', freeze:'gasto', cols:CAMP_HCOLS.map((c,i)=>i===0?{...c,label:'Keyword',big:true}:c), rows:kRows, total:totRowOf(totals(kS,kM,kG.filter(r=>kAgg[r.kw]))),
       selectable:true, selSet:STATE.mSelKw, onSelect:(k,e)=>selDim('K',k,e&&(e.ctrlKey||e.metaKey))});
     cacDimChart('chKw', kM, kS, 'kw', STATE.mSelKw);
   }

@@ -526,3 +526,5 @@
   table.dt tbody tr.sel td.frz{background-color:var(--selected)}
   table.dt .frz-last{box-shadow:2px 0 0 var(--border)}
   #gDaily thead th, #tDaily thead th, #tCamp thead th, #tAdset thead th, #tAd thead th, #tKw thead th{font-size:8px; letter-spacing:0; padding-left:1px; padding-right:1px; overflow:visible; overflow-wrap:normal}
+  #tCamp td.dim, #tAdset td.dim, #tAd td.dim, #tKw td.dim, #tCamp tfoot td.dim, #tAdset tfoot td.dim, #tAd tfoot td.dim, #tKw tfoot td.dim{white-space:nowrap; word-break:normal}
+  #tCamp thead th.dim, #tAdset thead th.dim, #tAd thead th.dim, #tKw thead th.dim{text-align:center}
