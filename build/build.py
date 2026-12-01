@@ -837,6 +837,13 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
         for m in rows_d:
             m["pr"] = round(v * m["pu"] / tot_pu, 2)
         sales = [x for x in sales if not (x["ch"] == "google" and x["d"] == d)]
+    if sales_source == "sheet":
+        # A aba Compras é a fonte da verdade: conversão do Google Ads em dia SEM compra Google na planilha
+        # (ex.: pedido ainda não sincronizado / atribuição sem pedido) não vira venda "sem faturamento".
+        for m in g_rows:
+            if m["d"] not in g_rev:
+                m["pu"] = 0
+                m["pr"] = 0
     g_sales = [{"d": m["d"], "ch": "google", "src": "google", "camp": m["camp"], "adset": m["adset"], "ad": m["ad"],
                 "prod": "—", "main": m.get("pu", 0), "val": round(m.get("pr", 0) or 0, 2), "n": m.get("pu", 0),
                 **({"kw": m["kw"]} if m.get("kw") else {})}
