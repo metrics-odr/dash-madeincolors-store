@@ -26,6 +26,7 @@ Objetivo: o usuário ver a alteração publicada no navegador o quanto antes. Nu
 | Google Ads — Gasto por localização | 1126389235 | seção **Spend by location** na Visão Geral: mapa da Europa por país + tabela País/Região/Cidade |
 | GA4 | 1669456740 | funil por sessões (page_view → view_item → add_to_cart → begin_checkout) e **compras** (evento `purchase`) |
 
+| Meta Ads — Campanhas · Conjuntos · Anúncios | 1195145852 | página **Meta Ads** (Day · Campaign · Ad Set · Ad · Amount Spent · Impressions · Link Clicks · Purchases · Conversion Value…) |
 | Compras (aba "Compras") | 1836439885 | **Compras** = Order IDs distintos · **Faturamento** = soma do `Price` (€) · país/produto/UTM. Alimenta Visão Geral, Faturamento, ROAS, Ticket e "Compras por produto" |
 
 **Vendas do Google Ads (Visão Geral incluída) = coluna Conversions das DUAS abas do Google** (as linhas `google` da aba Compras são substituídas por elas em `build.py`; receita vem da aba Compras por UTM — source Google-Ads — distribuída por dia nas linhas com conversões).
@@ -34,9 +35,9 @@ vendas por UTM só casa quando a compra traz `utm_campaign` igual à campanha). 
 cai para o evento `purchase` do GA4 (sem valor => Faturamento/ROAS "-").
 
 ## Escopo / páginas
-- Sidebar: Visão Geral · **Google Ads (visão única, inclui Shopping/PMax)** · Insights de IA.
-- **Meta Ads e TikTok ficam ocultos** (`HIDDEN_PAGES` em `build/config.py`); **nada do backend foi apagado** —
-  basta preencher `GID_META` e remover `"meta"` de `HIDDEN_PAGES` para reativar.
+- Sidebar: Visão Geral · **Meta Ads** · **Google Ads (visão única, inclui Shopping/PMax)** · Insights de IA.
+- **Meta Ads ativo** (aba gid 1195145852: gasto, impressões, cliques, LPV, view content, ATC, checkout, compras e valor — vêm da própria aba).
+- **TikTok fica oculto** (`HIDDEN_PAGES` em `build/config.py`); basta preencher `GID_TIKTOK` e remover `"tiktok"` para reativar.
 
 ## Arquitetura
 ```

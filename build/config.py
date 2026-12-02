@@ -25,7 +25,7 @@ GID_GA4 = "1669456740"    # OBRIGATÓRIO · aba GA4 (Date · Event name · Sessi
 # distintos; Faturamento = soma do Price (€). Se esta aba for esvaziada/removida, cai para o evento `purchase` do GA4.
 GID_SALES = "1836439885"
 # Mídia paga: deixe "" no canal que ainda não tem planilha.
-GID_META = ""             # Meta Ads: fora do escopo por enquanto (página oculta; o backend segue pronto — basta preencher o gid)
+GID_META = "1195145852"   # aba Meta Ads (Day · Ad ID · Campaign Name · Ad Set Name · Ad Name · Amount Spent · Impressions · Link Clicks · LPV · Content Views · ATC · Checkouts · Purchases · Conversion Value · status)
 GID_GOOGLE = "888044421"  # Google Ads · Campanhas > Grupos de anúncios > Palavras-chave (Day · Campaign Name · Ad Group Name · Ad Name · Cost · Impressions · Clicks · Conversions · Keyword)
 # Google Shopping + PMax: a aba traz também campanhas de pesquisa — elas são EXCLUÍDAS: só entram campanhas cujo
 # nome casa com GOOGLE_SHOP_PATTERN (e que não existam na aba geral do Google).
@@ -53,7 +53,7 @@ CURRENCY = "€"
 COUNT_ALL_AS_PAID = True
 
 # Páginas ocultas na sidebar (não apaga nada: o backend/dados seguem funcionando e #meta continua abrindo a página).
-HIDDEN_PAGES = ("meta", "tiktok")
+HIDDEN_PAGES = ("tiktok",)
 
 # Canais (opcional — os padrões abaixo já cobrem o comum). Aplicados ao
 # "Session source / medium" do GA4 e a utm_source / utm_medium das compras.
