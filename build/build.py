@@ -415,7 +415,8 @@ def load_media(rows, ch):
         # Google: Conversions = compras e Total conv. value = valor das compras (aba do próprio Google, sem cruzar com a aba Compras)
         hn = [norm(h) for h in rows[0]]
         midx["pu"] = hn.index("conversions") if "conversions" in hn else None
-        midx["pr"] = hn.index("total conv. value") if "total conv. value" in hn else None
+        # valor: coluna "Original Conversion Value" (valor real da compra); fallback "Total conv. value"
+        midx["pr"] = next((hn.index(n) for n in ("original conversion value", "total conv. value") if n in hn), None)
     if ch == "meta":
         # Purchases / Purchases Conversion Value: match EXATO primeiro ("purchases" é substring do outro)
         hn = [norm(h) for h in rows[0]]
@@ -825,6 +826,7 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
     # (proporcional às conversões). Dia com compra Google mas sem conversão no Google Ads: a linha da Compras fica como está.
     g_rows = [m for m in media if m["ch"] == "google" and m.get("pu")]
     g_rev = {}
+    g_has_val = any(m.get("pr") for m in g_rows)   # faturamento veio da própria aba do Google Ads
     for s_ in sales:
         if s_["ch"] == "google":
             g_rev.setdefault(s_["d"], []).append(s_)
@@ -835,9 +837,10 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
             continue
         v = sum(x["val"] for x in lst)
         for m in rows_d:
-            m["pr"] = round(v * m["pu"] / tot_pu, 2)
+            if not g_has_val:
+                m["pr"] = round(v * m["pu"] / tot_pu, 2)
         sales = [x for x in sales if not (x["ch"] == "google" and x["d"] == d)]
-    if sales_source == "sheet":
+    if sales_source == "sheet" and not g_has_val:
         # Conversão do Google Ads em dia SEM compra Google na planilha (a conversão costuma cair no dia seguinte ao pedido):
         # casa com o pedido Google ainda não atribuído (dia anterior mais próximo) e leva a receita dele.
         orphan = sorted((d, x) for d, lst in g_rev.items() if not any(m["d"] == d for m in g_rows) for x in lst)
