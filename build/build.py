@@ -863,6 +863,24 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
     if g_sales:
         sales = sales + g_sales
         sales.sort(key=lambda r: (r["d"] or "", r["ch"]))
+    # Funil coerente com as compras: o GA4 perde parte dos checkouts/carrinhos (origem trocada p/ direct/organic).
+    # Em cada dia e canal (exceto Meta, cujo funil vem da própria aba) o funil nunca pode ter MENOS etapas que compras:
+    # checkout >= compras, add to cart >= checkout, product view >= add to cart, page views >= product view.
+    buy = {}
+    for x in sales:
+        if x["ch"] != "meta" and x.get("main"):
+            buy[(x["d"], x["ch"], x["src"])] = buy.get((x["d"], x["ch"], x["src"]), 0) + x["main"]
+    gidx_ = {(r["d"], r["ch"], r["src"]): r for r in ga}
+    for k, n in buy.items():
+        r = gidx_.get(k)
+        if r is None:
+            r = {"d": k[0], "ch": k[1], "src": k[2], "pv": 0.0, "vi": 0.0, "atc": 0.0, "ck": 0.0}
+            ga.append(r); gidx_[k] = r
+        r["ck"] = max(r["ck"], n)
+        r["atc"] = max(r["atc"], r["ck"])
+        r["vi"] = max(r["vi"], r["atc"])
+        r["pv"] = max(r["pv"], r["vi"])
+    ga.sort(key=lambda r: (r["d"], r["ch"], r["src"]))
     has_revenue = any(s["val"] for s in sales) or any(m.get("pr") for m in media)
 
     geo = []
