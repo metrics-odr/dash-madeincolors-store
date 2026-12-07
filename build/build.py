@@ -840,6 +840,10 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
             if not g_has_val:
                 m["pr"] = round(v * m["pu"] / tot_pu, 2)
         sales = [x for x in sales if not (x["ch"] == "google" and x["d"] == d)]
+    if g_has_val:
+        # Google Ads traz quantidade E valor das conversões: a aba Compras não entra no canal Google
+        # (evita contar de novo pedidos cuja conversão o Google registrou em outro dia)
+        sales = [x for x in sales if x["ch"] != "google"]
     if sales_source == "sheet" and not g_has_val:
         # Conversão do Google Ads em dia SEM compra Google na planilha (a conversão costuma cair no dia seguinte ao pedido):
         # casa com o pedido Google ainda não atribuído (dia anterior mais próximo) e leva a receita dele.

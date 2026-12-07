@@ -571,7 +571,7 @@ function renderFunnel(id, steps, dd){
   const pace=paceIdeal(id==='geralFunnel'?null:STATE.page);
   const paceHtml=pace?`<div class="fk-pace" title="${pace.tip}">Ideal pace: <b>${brl(pace.v)}</b>/day</div>`:'';
   const kpis=kpi('Total spend',g[1],'gasto',g[5],'','red',paceHtml)+kpi('Revenue',f[1],'fat',f[5],'','green')
-    +kpi('ROAS',roas[1],'roas','','roas-v','yellow')+kpi('Average ticket',tick[1],'ticket');
+    +kpi('ROAS',roas[1],'roas',roas[4],'roas-v','yellow')+kpi('Average ticket',tick[1],'ticket',tick[4]);
   const order=['impr','cl','pv','vi','atc','ck','vendas'];
   const stepsHtml=order.map((k,i)=>{
     const s=st[k], cost=sec(s,0), rate=sec(s,1);
@@ -594,7 +594,7 @@ function funnelSteps(t, tp, noGA){
     ['AddToCart', G(t.atc,intf), [['CPAC',S(d.cpac,brl)],['ACR',S(d.acr,pct),'',RD(d.acr, Pd?Pd.acr:null, 'acr')]], 'atc', '--c3', noGA?'':dl(t.atc, P('atc'), 'atc')],
     ['Checkouts', G(t.ck,intf), [['CPIC',S(d.cpic,brl)],['VisCHK',S(d.vischk,pct),'',RD(d.vischk, Pd?Pd.vischk:null, 'vischk')]], 'ck', '--c5', noGA?'':dl(t.ck, P('ck'), 'ck')],
     ['Purchases', intf(t.vendas), [['CAC',brl(d.cac),'cac'],['ConvCHK',S(d.convchk,pct),'',RD(d.convchk, Pd?Pd.convchk:null, 'convchk')]], 'vendas', '--c7', dl(t.vendas, P('vendas'), 'vendas')],
-    ['Revenue', brl(REV(t.fat)), [['ROAS',roasf(d.roas),'roas'],['Average ticket',brl(d.ticket)]], 'fat', '--heat-fat', dl(t.fat, P('fat'), 'fat')],
+    ['Revenue', brl(REV(t.fat)), [['ROAS',roasf(d.roas),'roas','',dl(d.roas, Pd?Pd.roas:null, 'roas')],['Average ticket',brl(d.ticket),'','',dl(d.ticket, Pd?Pd.ticket:null, 'ticket')]], 'fat', '--heat-fat', dl(t.fat, P('fat'), 'fat')],
   ];
 }
 function convCharts(ids,dd){
@@ -914,15 +914,15 @@ function relPerf(v,kind){
 function relColor(v,kind){ const p=relPerf(v,kind); if(p==null) return '';
   if(p<REL_BAND_LO) return 'rc-red'; if(p<1) return 'rc-yellow';
   if(p<REL_BAND_HI) return 'rc-green'; return 'rc-cyan'; }
-function relCard(label,val,hero){ return `<div class="rel-card${hero?' hero':''}"><div class="rl">${label}</div><div class="rv">${val}</div></div>`; }
-function relCards(id,t){ const d=derive(t);
+function relCard(label,val,hero,delta){ return `<div class="rel-card${hero?' hero':''}"><div class="rl">${label}</div><div class="rv">${val}</div>${delta?`<div class="m-delta">${delta}</div>`:''}</div>`; }
+function relCards(id,t,tp){ const d=derive(t), dp=tp?derive(tp):null, B=(c,p,k)=>deltaBadge(c,p,k);
   document.getElementById(id).innerHTML=[
-    relCard('Spend',brl(d.gasto)),
-    relCard('Purchases',intf(t.vendas)),
-    relCard('Revenue',brl(REV(t.fat))),
-    relCard('CAC',`<span class="${relColor(d.cac,'cac')}">${brl(d.cac)}</span>`),
-    relCard('Average ticket',brl(d.ticket)),
-    relCard('ROAS',`<span class="${relColor(d.roas,'roas')}">${roasf(d.roas)}</span>`,true),
+    relCard('Spend',brl(d.gasto),false,B(d.gasto,dp&&dp.gasto,'gasto')),
+    relCard('Purchases',intf(t.vendas),false,B(t.vendas,tp&&tp.vendas,'vendas')),
+    relCard('Revenue',brl(REV(t.fat)),false,B(REV(t.fat),tp&&REV(tp.fat),'fat')),
+    relCard('CAC',`<span class="${relColor(d.cac,'cac')}">${brl(d.cac)}</span>`,false,B(d.cac,dp&&dp.cac,'cac')),
+    relCard('Average ticket',brl(d.ticket),false,B(d.ticket,dp&&dp.ticket,'ticket')),
+    relCard('ROAS',`<span class="${relColor(d.roas,'roas')}">${roasf(d.roas)}</span>`,true,B(d.roas,dp&&dp.roas,'roas')),
   ].join('');
 }
 /* tabela estática simples (cols/rows/foot = [{v,cls}]) — mantém a estética .dt */
@@ -962,8 +962,10 @@ function renderRelatorios(){
     rangeTxt=`${brdate(STATE.from)} to ${brdate(STATE.to)}`+(nD>0?` · ${nD} day${nD>1?'s':''}`:''); }
   document.getElementById('relPeriodRange').textContent=rangeTxt;
 
-  relCards('relCardsTotal',tTot);
-  relCards('relCardsAds',tAds);
+  const pwR=prevWindow(); let pTot=null,pAds=null;
+  if(pwR){ const P=scopeData(null,null,pwR); pTot=totals(P.fS,P.fM,P.fG); pAds=totals(P.fS.filter(isPaid),P.fM,P.fG.filter(isPaid)); }
+  relCards('relCardsTotal',tTot,pTot);
+  relCards('relCardsAds',tAds,pAds);
   renderHealthCard(dvT);
   renderGranDD('relCombo'); comboChart('relCombo', daily(S.fS,S.fM,S.fG));
 
