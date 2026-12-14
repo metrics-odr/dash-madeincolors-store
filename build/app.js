@@ -197,7 +197,9 @@ function colWidth(cfg,c){ const saved=(STATE.colw[cfg.id]||{})[c.key];
 /* congela (sticky) as colunas 0..fi na rolagem lateral; células com fundo de calor ganham base opaca */
 function applyFreeze(table,fi){
   const ths=table.querySelectorAll('thead th'); let left=0; const offs=[];
-  for(let i=0;i<=fi&&i<ths.length;i++){ offs.push(left); left+=ths[i].getBoundingClientRect().width; }
+  /* larguras reais (layout fixo): mede o <th>, arredondando p/ pixel inteiro para não abrir vão/sobreposição entre congeladas */
+  for(let i=0;i<=fi&&i<ths.length;i++){ offs.push(left); left+=Math.round(ths[i].getBoundingClientRect().width); }
+  if(!table._frzRO && window.ResizeObserver){ table._frzRO=new ResizeObserver(()=>{ if(table._frz!=null && !table._frzBusy){ table._frzBusy=true; requestAnimationFrame(()=>{ table._frzBusy=false; applyFreeze(table,table._frz); }); } }); table._frzRO.observe(table); }
   table.querySelectorAll('tr').forEach(tr=>{
     for(let i=0;i<=fi&&i<tr.children.length;i++){
       const c=tr.children[i]; c.classList.add('frz'); c.style.left=offs[i]+'px';
