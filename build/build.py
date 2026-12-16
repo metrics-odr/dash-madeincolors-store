@@ -821,48 +821,8 @@ def process(media_rows, ga_rows, sales_rows, geo_rows=None, gac_rows=None, gak_r
     else:                                   # sem aba Compras: compras = evento purchase do GA4
         sales, buyers, perfil = load_ga4_sales(ga_rows), [], []
         sales_source = "ga4"
-    # Vendas do Google Ads: QUANTIDADE = coluna Conversions das DUAS abas do Google (geral e Shopping/PMax);
-    # RECEITA = aba Compras (cruzada por UTM / source Google-Ads), distribuída por dia nas linhas com conversões
-    # (proporcional às conversões). Dia com compra Google mas sem conversão no Google Ads: a linha da Compras fica como está.
-    g_rows = [m for m in media if m["ch"] == "google" and m.get("pu")]
-    g_rev = {}
-    g_has_val = any(m.get("pr") for m in g_rows)   # faturamento veio da própria aba do Google Ads
-    for s_ in sales:
-        if s_["ch"] == "google":
-            g_rev.setdefault(s_["d"], []).append(s_)
-    for d, lst in g_rev.items():
-        rows_d = [m for m in g_rows if m["d"] == d]
-        tot_pu = sum(m["pu"] for m in rows_d)
-        if not tot_pu:
-            continue
-        v = sum(x["val"] for x in lst)
-        for m in rows_d:
-            if not g_has_val:
-                m["pr"] = round(v * m["pu"] / tot_pu, 2)
-        sales = [x for x in sales if not (x["ch"] == "google" and x["d"] == d)]
-    if g_has_val:
-        # Google Ads traz quantidade E valor das conversões: a aba Compras não entra no canal Google
-        # (evita contar de novo pedidos cuja conversão o Google registrou em outro dia)
-        sales = [x for x in sales if x["ch"] != "google"]
-    if sales_source == "sheet" and not g_has_val:
-        # Conversão do Google Ads em dia SEM compra Google na planilha (a conversão costuma cair no dia seguinte ao pedido):
-        # casa com o pedido Google ainda não atribuído (dia anterior mais próximo) e leva a receita dele.
-        orphan = sorted((d, x) for d, lst in g_rev.items() if not any(m["d"] == d for m in g_rows) for x in lst)
-        for m in sorted((m for m in g_rows if m["d"] not in g_rev), key=lambda m: m["d"]):
-            cand = [o for o in orphan if o[0] <= m["d"]]
-            if not cand:
-                continue
-            o = cand[0]
-            orphan.remove(o)
-            m["pr"] = round(o[1]["val"], 2)
-            sales = [x for x in sales if x is not o[1]]
-    g_sales = [{"d": m["d"], "ch": "google", "src": "google", "camp": m["camp"], "adset": m["adset"], "ad": m["ad"],
-                "prod": "—", "main": m.get("pu", 0), "val": round(m.get("pr", 0) or 0, 2), "n": m.get("pu", 0),
-                **({"kw": m["kw"]} if m.get("kw") else {})}
-               for m in media if m["ch"] == "google" and (m.get("pu") or m.get("pr"))]
-    if g_sales:
-        sales = sales + g_sales
-        sales.sort(key=lambda r: (r["d"] or "", r["ch"]))
+    # Visão Geral = SOMENTE a aba Compras (pedidos reais da loja). Conversões do Google Ads / Meta (colunas das abas de
+    # mídia) aparecem apenas nas páginas dos próprios canais (app.js: mediaSales), nunca somadas/substituídas aqui.
     # Funil coerente com as compras: o GA4 perde parte dos checkouts/carrinhos (origem trocada p/ direct/organic).
     # Em cada dia e canal (exceto Meta, cujo funil vem da própria aba) o funil nunca pode ter MENOS etapas que compras:
     # checkout >= compras, add to cart >= checkout, product view >= add to cart, page views >= product view.
