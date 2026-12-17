@@ -29,7 +29,7 @@ Objetivo: o usuário ver a alteração publicada no navegador o quanto antes. Nu
 | Meta Ads — Campanhas · Conjuntos · Anúncios | 1195145852 | página **Meta Ads** (Day · Campaign · Ad Set · Ad · Amount Spent · Impressions · Link Clicks · Purchases · Conversion Value…) |
 | Compras (aba "Compras") | 1836439885 | **Compras** = Order IDs distintos · **Faturamento** = soma do `Price` (€) · país/produto/UTM. Alimenta Visão Geral, Faturamento, ROAS, Ticket e "Compras por produto" |
 
-**Visão Geral = SOMENTE a aba Compras** (pedidos reais). Páginas **Meta Ads** e **Google Ads** mostram os resultados da própria plataforma (Purchases/Conversions das abas de mídia); essas conversões nunca entram na Visão Geral.
+**Visão Geral = SOMENTE a aba Compras** (pedidos reais). Páginas **Meta Ads** e **Google Ads** mostram os resultados da própria plataforma (Purchases/Conversions das abas de mídia); essas conversões nunca entram na Visão Geral. Coluna opcional **`Refunded`** (T) na aba Compras = € reembolsado do pedido; `build.py` abate do faturamento (como o Total sales do Shopify), mantendo o pedido na contagem. O Make não preenche: lançar à mão (ou via export do Shopify). A coluna `Date` deve ser gravada no fuso da loja (`formatDate(…; DD/MM/YYYY; Europe/Paris)`).
 Compras por campanha/grupo/palavra-chave nas páginas de canal = coluna Conversions do Google Ads (a atribuição de
 vendas por UTM só casa quando a compra traz `utm_campaign` igual à campanha). Se `GID_SALES` ficar vazio, a Visão Geral
 cai para o evento `purchase` do GA4 (sem valor => Faturamento/ROAS "-").
