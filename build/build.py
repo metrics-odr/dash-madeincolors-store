@@ -631,6 +631,7 @@ def load_sales(rows, media):
          "utm_content": ["utm content", "utm_content"],
          "utm_term": ["utm term", "utm_term"],
          "status": ["status"],
+         "refund": ["refunded", "reembolso", "estorno"],
          "uf": ["cliente / estado", "estado", "state", "provincia", "province"]},
         {"created": 0, "name": 1, "email": 2, "prod": 4, "val": 5, "order": 11})
     # campanha (normalizada) -> (canal, nome real) vindo das abas de mídia; ambígua entre canais = ignora
@@ -705,6 +706,8 @@ def load_sales(rows, media):
         at = order_attr[oid]
         prod = cell(row, sidx["prod"]) or "—"
         val = to_float(cell(row, sidx["val"]))
+        if sidx.get("refund") is not None:      # coluna opcional "Refunded" (€ reembolsado): o Shopify abate do Total sales
+            val -= to_float(cell(row, sidx["refund"]))
         key = (at["d"], at["ch"], at["src"], at["camp"], at["adset"], at["ad"], at["kw"], prod)
         g = groups.get(key)
         if g is None:
