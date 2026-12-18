@@ -384,27 +384,46 @@ function hbar(id, items, valFn, color, top, fmtFn){
 }
 /* CAC por dia, por item de uma dimensão (campanha/conjunto/anúncio) - 1 linha por item.
    `dim` = 'camp' | 'adset' | 'ad'; usa os mesmos dados escopados da tabela acima. */
+const DIM_METRICS={cac:{label:'CAC',fmt:brl},roas:{label:'ROAS',fmt:roasf},aov:{label:'AOV',fmt:brl},ctr:{label:'CTR',fmt:pct}};
+const DIM_NAMES={chCamp:'campaign',chAdset:'ad group',chAd:'ad',chKw:'keyword'};
+const dimMetric={}, dimArgs={};
 function cacDimChart(id, fM, fS, dim, selSet){
+  dimArgs[id]=[id,fM,fS,dim,selSet];
   destroy(id); const el=document.getElementById(id); if(!el) return;
+  const metric=dimMetric[id]||'cac', M=DIM_METRICS[metric];
+  /* título com dropdown de métrica */
+  const ttl=el.parentElement.querySelector('.pc-title');
+  if(ttl && !ttl.querySelector('select')){
+    ttl.innerHTML='<select class="pc-metric" title="Metric">'+Object.keys(DIM_METRICS).map(k=>'<option value="'+k+'">'+DIM_METRICS[k].label+'</option>').join('')+'</select> by '+DIM_NAMES[id]+', per day';
+    ttl.querySelector('select').addEventListener('change',e=>{ dimMetric[id]=e.target.value; cacDimChart(...dimArgs[id]); });
+  }
+  if(ttl){ const sel=ttl.querySelector('select'); if(sel) sel.value=metric; }
   const spendTot={}; fM.forEach(r=>spendTot[r[dim]]=(spendTot[r[dim]]||0)+spx(r));
   const items=(selSet&&selSet.size)
     ? Object.keys(spendTot).filter(k=>selSet.has(k)).sort((a,b)=>spendTot[b]-spendTot[a])
     : Object.keys(spendTot).sort((a,b)=>spendTot[b]-spendTot[a]).slice(0,6);
   const dset=new Set(); fM.forEach(r=>r.d&&dset.add(r.d)); fS.forEach(r=>r.d&&dset.add(r.d));
   const days=[...dset].sort();
-  const K=(c,dd)=>c+'\u0001'+dd, sp={}, vd={};
-  fM.forEach(r=>{if(!r.d)return; sp[K(r[dim],r.d)]=(sp[K(r[dim],r.d)]||0)+spx(r);});
-  fS.forEach(r=>{if(!r.d)return; vd[K(r[dim],r.d)]=(vd[K(r[dim],r.d)]||0)+r.main;});
+  const K=(c,dd)=>c+'\u0001'+dd, sp={}, vd={}, vl={}, im={}, cl={};
+  fM.forEach(r=>{if(!r.d)return; const k=K(r[dim],r.d); sp[k]=(sp[k]||0)+spx(r); im[k]=(im[k]||0)+(r.im||0); cl[k]=(cl[k]||0)+(r.cl||0);});
+  fS.forEach(r=>{if(!r.d)return; const k=K(r[dim],r.d); vd[k]=(vd[k]||0)+r.main; vl[k]=(vl[k]||0)+(r.val||0);});
+  const val=(c,dd)=>{ const k=K(c,dd), s=sp[k]||0, v=vd[k]||0, rv=vl[k]||0;
+    let x=null;
+    if(metric==='cac') x=v?s/v:null;
+    else if(metric==='roas') x=(s&&v)?rv/s:null;
+    else if(metric==='aov') x=v?rv/v:null;
+    else if(metric==='ctr') x=im[k]?(cl[k]||0)/im[k]:null;
+    return x==null?null:+x.toFixed(4); };
   const PAL=chartPalette();
   const ds=items.map((c,i)=>({label:c.length>22?c.slice(0,22)+'…':c, _full:c,
-    data:days.map(dd=>{const s=(sp[K(c,dd)]||0), v=vd[K(c,dd)]||0; return v?+(s/v).toFixed(2):null;}),
+    data:days.map(dd=>val(c,dd)),
     borderColor:PAL[i%PAL.length],backgroundColor:PAL[i%PAL.length],borderWidth:2,pointRadius:1.5,spanGaps:true,tension:.25}));
   const mut=cmuted();
   charts[id]=new Chart(el,{type:'line',data:{labels:days.map(x=>x.slice(5)),datasets:ds},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
       plugins:{legend:{labels:{color:cink(),boxWidth:8,font:{size:9}}},
-        tooltip:{callbacks:{label:c=>(c.dataset._full||c.dataset.label)+': '+brl(c.raw)}}},
-      scales:{x:{ticks:{color:mut,font:{size:9},maxRotation:0,autoSkip:true,autoSkipPadding:8},grid:{display:false}},y:{ticks:{color:mut,font:{size:9},callback:v=>brl(v)},grid:{color:cgrid()},beginAtZero:true}}}});
+        tooltip:{callbacks:{label:c=>(c.dataset._full||c.dataset.label)+': '+M.fmt(c.raw)}}},
+      scales:{x:{ticks:{color:mut,font:{size:9},maxRotation:0,autoSkip:true,autoSkipPadding:8},grid:{display:false}},y:{ticks:{color:mut,font:{size:9},callback:v=>M.fmt(v)},grid:{color:cgrid()},beginAtZero:true}}}});
 }
 
 /* ---------------- colunas das tabelas ---------------- */

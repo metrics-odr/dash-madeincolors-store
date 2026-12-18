@@ -288,6 +288,7 @@
   #tCamp th, #tCamp td, #tCamp tfoot td, #tAdset th, #tAdset td, #tAdset tfoot td, #tAd th, #tAd td, #tAd tfoot td, #tKw th, #tKw td, #tKw tfoot td{text-align:center}
   #tCamp th.dim, #tCamp td.dim, #tCamp tfoot td.dim, #tAdset th.dim, #tAdset td.dim, #tAdset tfoot td.dim, #tAd th.dim, #tAd td.dim, #tAd tfoot td.dim, #tKw th.dim, #tKw td.dim, #tKw tfoot td.dim{text-align:left}
   .pair-chart{border-top:1px solid var(--border); padding:8px 10px 10px; height:190px; display:flex; flex-direction:column}
+  .pair-chart .pc-metric{font:inherit; text-transform:uppercase; letter-spacing:.05em; color:var(--ink,inherit); background:transparent; border:1px solid var(--line,#ccc); border-radius:6px; padding:1px 4px; cursor:pointer}
   .pair-chart .pc-title{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding:0 4px 4px; flex:0 0 auto}
   .pair-chart canvas{flex:1 1 auto; min-height:0}
 
